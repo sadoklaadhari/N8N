@@ -1,0 +1,16 @@
+version: "3.9"
+
+services:
+  mock_instagram:
+    image: node:18-alpine
+    container_name: n8n_mock_instagram
+    working_dir: /app
+    volumes:
+      - ./mock_instagram_server.js:/app/mock_instagram_server.js:ro
+      - ./.env.test:/app/.env:ro
+    env_file:
+      - .env.test
+    command: ["node", "mock_instagram_server.js"]
+    ports:
+      - "4000:4000"
+    restart: unless-stopped

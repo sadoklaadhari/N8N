@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flappy Bird - TIMSOFT Société</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+        }
+
+        .container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            height: 600px;
+            background: linear-gradient(180deg, #87CEEB 0%, #E0F6FF 100%);
+            border-radius: 10px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: inherit;
+        }
+
+        .logo-corner {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .logo-text {
+            font-weight: bold;
+            font-size: 14px;
+            color: #2c3e50;
+            text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.7);
+        }
+
+        .logo-subtitle {
+            font-size: 9px;
+            color: #34495e;
+            text-shadow: 1px 1px 1px rgba(255, 255, 255, 0.5);
+            margin-top: 2px;
+        }
+
+        .score-display {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            z-index: 100;
+        }
+
+        .game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            cursor: pointer;
+        }
+
+        .game-over-screen.active {
+            display: flex;
+        }
+
+        .game-over-content {
+            text-align: center;
+            color: white;
+        }
+
+        .game-over-title {
+            font-size: 48px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #ff6b6b;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.7);
+        }
+
+        .game-over-score {
+            font-size: 32px;
+            margin: 20px 0;
+            color: #ffd700;
+        }
+
+        .game-over-text {
+            font-size: 14px;
+            margin: 30px 0;
+            opacity: 0.9;
+        }
+
+        .restart-button {
+            margin-top: 20px;
+            padding: 12px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .restart-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .restart-button:active {
+            transform: translateY(0);
+        }
+
+        .powered-by {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.8);
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                max-width: 95vw;
+                height: 100vw * (600/400);
+                max-height: 95vh;
+            }
+
+            .logo-text {
+                font-size: 12px;
+            }
+
+            .logo-subtitle {
+                font-size: 8px;
+            }
+
+            .score-display {
+                font-size: 20px;
+                top: 10px;
+                right: 10px;
+            }
+
+            .game-over-title {
+                font-size: 36px;
+            }
+
+            .game-over-score {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <canvas id="gameCanvas"></canvas>
+        
+        <div class="logo-corner">
+            <div class="logo-text">🕊️ TIMSOFT</div>
+            <div class="logo-subtitle">Société</div>
+        </div>
+
+        <div class="score-display">
+            <span id="score">0</span>
+        </div>
+
+        <div class="powered-by">Powered by TIMSOFT Société</div>
+
+        <div class="game-over-screen" id="gameOverScreen">
+            <div class="game-over-content">
+                <div class="game-over-title">GAME OVER!</div>
+                <div class="game-over-score">Score: <span id="finalScore">0</span></div>
+                <div class="game-over-text">Appuyez pour rejouer ou cliquez le bouton</div>
+                <button class="restart-button" onclick="location.reload()">🔄 Rejouer</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration du canvas
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Dimensionner le canvas
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Paramètres du jeu
+        const GRAVITY = 0.4;
+        const JUMP_STRENGTH = -10;
+        const PIPE_WIDTH = 60;
+        const PIPE_GAP = 120;
+        const PIPE_SPEED = 4;
+        const BIRD_RADIUS = 12;
+        const SPAWN_RATE = 100; // pixels entre les tuyaux
+
+        // État du jeu
+        let gameRunning = true;
+        let gameOver = false;
+        let score = 0;
+
+        // Position de l'oiseau
+        let bird = {
+            x: canvas.width * 0.15,
+            y: canvas.height / 2,
+            velocityY: 0,
+            radius: BIRD_RADIUS
+        };
+
+        // Tuyaux
+        let pipes = [];
+        let lastPipeX = canvas.width;
+
+        // Contrôles
+        let jumped = false;
+
+        // Event listeners pour les contrôles
+        document.addEventListener('keydown', (e) => {
+            if ((e.key === ' ' || e.key === 'ArrowUp') && gameRunning) {
+                e.preventDefault();
+                bird.velocityY = JUMP_STRENGTH;
+            }
+            if (gameOver) {
+                location.reload();
+            }
+        });
+
+        document.addEventListener('click', () => {
+            if (gameRunning && !jumped) {
+                bird.velocityY = JUMP_STRENGTH;
+                jumped = true;
+                setTimeout(() => { jumped = false; }, 100);
+            }
+        });
+
+        // Support tactile pour mobile
+        document.addEventListener('touchstart', (e) => {
+            if (gameRunning) {
+                e.preventDefault();
+                bird.velocityY = JUMP_STRENGTH;
+            }
+        }, { passive: false });
+
+        // Générer les tuyaux
+        function generatePipes() {
+            if (lastPipeX < canvas.width - SPAWN_RATE) {
+                const minGapY = PIPE_GAP + 60;
+                const maxGapY = canvas.height - 60 - PIPE_GAP;
+                const gapY = Math.random() * (maxGapY - minGapY) + minGapY;
+
+                pipes.push({
+                    x: canvas.width,
+                    topHeight: gapY - PIPE_GAP / 2,
+                    bottomY: gapY + PIPE_GAP / 2,
+                    scored: false
+                });
+
+                lastPipeX = canvas.width;
+            }
+        }
+
+        // Détecter les collisions
+        function checkCollisions() {
+            // Limites du canvas
+            if (bird.y - bird.radius < 0 || bird.y + bird.radius > canvas.height) {
+                return true;
+            }
+
+            // Collisions avec les tuyaux
+            for (let pipe of pipes) {
+                if (bird.x + bird.radius > pipe.x && 
+                    bird.x - bird.radius < pipe.x + PIPE_WIDTH) {
+                    
+                    if (bird.y - bird.radius < pipe.topHeight ||
+                        bird.y + bird.radius > pipe.bottomY) {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        // Mettre à jour le score
+        function updateScore() {
+            for (let pipe of pipes) {
+                if (!pipe.scored && pipe.x + PIPE_WIDTH < bird.x) {
+                    score++;
+                    pipe.scored = true;
+                    document.getElementById('score').textContent = score;
+                }
+            }
+        }
+
+        // Dessiner l'oiseau
+        function drawBird() {
+            ctx.fillStyle = '#FFD700';
+            ctx.beginPath();
+            ctx.arc(bird.x, bird.y, bird.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#FFA500';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Oeil
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(bird.x + 5, bird.y - 3, 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Bec
+            ctx.fillStyle = '#FF6B35';
+            ctx.beginPath();
+            ctx.moveTo(bird.x + 8, bird.y);
+            ctx.lineTo(bird.x + 13, bird.y - 2);
+            ctx.lineTo(bird.x + 13, bird.y + 2);
+            ctx.fill();
+        }
+
+        // Dessiner les tuyaux
+        function drawPipes() {
+            ctx.fillStyle = '#2D5016';
+            ctx.strokeStyle = '#1a3009';
+            ctx.lineWidth = 3;
+
+            for (let pipe of pipes) {
+                // Tuyau supérieur
+                ctx.fillRect(pipe.x, 0, PIPE_WIDTH, pipe.topHeight);
+                ctx.strokeRect(pipe.x, 0, PIPE_WIDTH, pipe.topHeight);
+
+                // Décoration tuyau supérieur
+                ctx.fillStyle = '#3d7c1f';
+                ctx.fillRect(pipe.x - 5, pipe.topHeight - 15, PIPE_WIDTH + 10, 15);
+                ctx.strokeStyle = '#1a3009';
+                ctx.strokeRect(pipe.x - 5, pipe.topHeight - 15, PIPE_WIDTH + 10, 15);
+
+                // Tuyau inférieur
+                ctx.fillStyle = '#2D5016';
+                ctx.fillRect(pipe.x, pipe.bottomY, PIPE_WIDTH, canvas.height - pipe.bottomY);
+                ctx.strokeStyle = '#1a3009';
+                ctx.strokeRect(pipe.x, pipe.bottomY, PIPE_WIDTH, canvas.height - pipe.bottomY);
+
+                // Décoration tuyau inférieur
+                ctx.fillStyle = '#3d7c1f';
+                ctx.fillRect(pipe.x - 5, pipe.bottomY, PIPE_WIDTH + 10, 15);
+                ctx.strokeStyle = '#1a3009';
+                ctx.strokeRect(pipe.x - 5, pipe.bottomY, PIPE_WIDTH + 10, 15);
+            }
+        }
+
+        // Dessiner le fond
+        function drawBackground() {
+            // Gradient ciel
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#87CEEB');
+            gradient.addColorStop(1, '#E0F6FF');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Nuages simples
+            drawCloud(canvas.width * 0.2, canvas.height * 0.15, 30);
+            drawCloud(canvas.width * 0.7, canvas.height * 0.25, 25);
+            drawCloud(canvas.width * 0.5, canvas.height * 0.35, 35);
+        }
+
+        // Dessiner un nuage
+        function drawCloud(x, y, size) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.beginPath();
+            ctx.arc(x - size, y, size, 0, Math.PI * 2);
+            ctx.arc(x, y - size * 0.5, size * 1.2, 0, Math.PI * 2);
+            ctx.arc(x + size, y, size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Boucle du jeu
+        function gameLoop() {
+            // Effacer et redessiner le fond
+            drawBackground();
+
+            // Générer des tuyaux
+            generatePipes();
+
+            // Mise à jour physique
+            bird.velocityY += GRAVITY;
+            bird.y += bird.velocityY;
+
+            // Mise à jour position tuyaux
+            pipes = pipes.filter(pipe => pipe.x + PIPE_WIDTH > 0);
+            for (let pipe of pipes) {
+                pipe.x -= PIPE_SPEED;
+            }
+
+            // Vérifier les collisions
+            if (checkCollisions()) {
+                gameRunning = false;
+                gameOver = true;
+                document.getElementById('gameOverScreen').classList.add('active');
+                document.getElementById('finalScore').textContent = score;
+            }
+
+            // Mettre à jour le score
+            updateScore();
+
+            // Dessiner les éléments
+            drawPipes();
+            drawBird();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Démarrer le jeu
+        gameLoop();
+    </script>
+</body>
+</html>
