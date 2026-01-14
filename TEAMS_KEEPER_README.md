@@ -1,6 +1,6 @@
 # Teams Keeper - Maintien d'Activité Microsoft Teams
 
-**Auteur**: TIMSOFT Société  
+**Auteur**:   Société  
 **Version**: 1.0.0  
 **Licence**: MIT  
 **Support**: Windows, macOS, Linux
@@ -276,4 +276,4 @@ MIT License - Libre d'utilisation commerciale et personnelle
 
 ---
 
-**Made with ❤️ by TIMSOFT Société**
+**Made with ❤️ by   Société**
